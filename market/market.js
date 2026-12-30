@@ -6,7 +6,9 @@ const COL=['#B8321A','#1F6660','#C98500','#3B5BA5','#8A3F8F','#5B7F1E','#D0567A'
 let id='jeonju',D=null,R=500,at=null,me=null,cat='',res=[],shown=0;
 /* 쿠폰 고르기: 손님길에서 후기를 쓰고 넘어왔을 때만 켜진다. 병원과 약국처럼 쿠폰을 주기 어려운 업종은 뺀다 */
 const TOK=(new URLSearchParams(location.search).get('coupon')||'').replace(/[^a-z0-9]/g,'').slice(0,16),CP=TOK.length>7;
-const canC=k=>k[1]<6&&!/약국|의약|의료|유흥|무도|담배|주류|복권|전당/.test(k[0]);
+const canC=k=>k[1]<6&&!/안마|마사지|약국|의약|의료|유흥|무도|담배|주류|복권|전당/.test(k[0]);
+/* 업종 이름만으로 안 걸리는 곳은 가게 이름으로 한 번 더 거른다 */
+const canS=s=>canC(D.k[s[1]])&&!/단란|유흥|룸싸롱|룸살롱|안마|전자담배/.test(s[0]);
 let tk=null;try{const o=JSON.parse(localStorage.getItem('sonnimgil-mcoupon'));if(o&&o.tok===TOK)tk=o}catch(e){}
 const map=L.map('map',{scrollWheelZoom:false,preferCanvas:true,zoomControl:true});
 const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
@@ -19,7 +21,7 @@ const links=s=>`<a target="_blank" rel="noopener" href="https://map.kakao.com/li
 const pop=g=>g.map(s=>`<div class="pp"><b>${esc(s[0])}</b>${esc(D.k[s[1]][0])}<br>${esc(s[2])}<br>${CP?`<button type="button" class="get" data-s="${D.d.indexOf(s)}">이 가게 쿠폰 받기</button><br>`:''}${links(s)}</div>`).join('');
 function find(){
  const[la,lo]=at,dy=R/111000*1e5+5,dx=dy/Math.cos(la*Math.PI/180),A=la*1e5,B=lo*1e5,all=[];
- for(const s of D.d){if(CP&&!canC(D.k[s[1]])||s===me||Math.abs(s[3]-A)>dy||Math.abs(s[4]-B)>dx)continue;const m=dist(la,lo,s[3]/1e5,s[4]/1e5);if(m<=R)all.push([m,s])}
+ for(const s of D.d){if(CP&&!canS(s)||s===me||Math.abs(s[3]-A)>dy||Math.abs(s[4]-B)>dx)continue;const m=dist(la,lo,s[3]/1e5,s[4]/1e5);if(m<=R)all.push([m,s])}
  all.sort((a,b)=>a[0]-b[0]);
  res=cat===''?all:all.filter(([,s])=>cat[0]==='b'?D.k[s[1]][1]===+cat.slice(1):s[1]===+cat.slice(1));draw(all)}
 function draw(all){
@@ -40,7 +42,7 @@ function more(){const p=res.slice(shown,shown+(CP?10:30));$('#ls').insertAdjacen
 let where='';
 function move(p,name,shop,keep){at=p;where=name;me=shop||null;find();if(!keep)fit()}
 const fit=()=>map.fitBounds(L.latLng(at).toBounds(R*2.1),{animate:false});
-function cats(){const n={},b={};for(const s of D.d){if(CP&&!canC(D.k[s[1]]))continue;n[s[1]]=(n[s[1]]||0)+1;const g=D.k[s[1]][1];b[g]=(b[g]||0)+1}
+function cats(){const n={},b={};for(const s of D.d){if(CP&&!canS(s))continue;n[s[1]]=(n[s[1]]||0)+1;const g=D.k[s[1]][1];b[g]=(b[g]||0)+1}
  $('#cat').innerHTML='<option value="">전체 업종</option>'+BIG.map((t,g)=>b[g]?`<optgroup label="${t}"><option value="b${g}" data-n="${t}">${t} 전체</option>${D.k.map((k,i)=>[k,i]).filter(([k,i])=>k[1]===g&&n[i]).sort((x,y)=>n[y[1]]-n[x[1]]).map(([k,i])=>`<option value="k${i}" data-n="${esc(k[0])}">${esc(k[0])}</option>`).join('')}</optgroup>`:'').join('');cat=''}
 async function city(c,then){const run=city.t=(city.t||0)+1;$('#city').value=c;$('#where').textContent='가게 자료를 불러오고 있습니다…';let d;try{d=await load(c)}catch(e){if(run===city.t)$('#where').textContent='가게 자료를 불러오지 못했습니다. 화면을 새로 고쳐 주세요.';return}
  if(run!==city.t)return;id=c;D=d;cats();$('#q').value='';$('#hits').hidden=true;
