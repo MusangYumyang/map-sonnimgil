@@ -4,6 +4,10 @@ const CITY={jeonju:'전주시',gunsan:'군산시',iksan:'익산시',jeongeup:'�
 const BIG=['음식','소매','수리·개인','교육','예술·스포츠','숙박','보건의료','과학·기술','시설관리·임대','부동산'];
 const COL=['#B8321A','#1F6660','#C98500','#3B5BA5','#8A3F8F','#5B7F1E','#D0567A','#5F6472','#8B6A3E','#3A3A3A'];
 let id='jeonju',D=null,R=500,at=null,me=null,cat='',res=[],shown=0;
+/* 쿠폰 고르기: 손님길에서 후기를 쓰고 넘어왔을 때만 켜진다. 병원과 약국처럼 쿠폰을 주기 어려운 업종은 뺀다 */
+const TOK=(new URLSearchParams(location.search).get('coupon')||'').replace(/[^a-z0-9]/g,'').slice(0,16),CP=TOK.length>7;
+const canC=k=>k[1]<6&&!/약국|의약|의료|유흥|무도|담배|주류|복권|전당/.test(k[0]);
+let tk=null;try{const o=JSON.parse(localStorage.getItem('sonnimgil-mcoupon'));if(o&&o.tok===TOK)tk=o}catch(e){}
 const map=L.map('map',{scrollWheelZoom:false,preferCanvas:true,zoomControl:true});
 const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
 let okT=0,badT=0;tiles.on('tileload',()=>{okT++;$('#tileerr').hidden=true});tiles.on('tileerror',()=>{if(++badT>3&&!okT)$('#tileerr').hidden=false});
@@ -12,10 +16,10 @@ const load=c=>SG[c]?Promise.resolve(SG[c]):new Promise((y,n)=>{const s=document.
 const dist=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.hypot(x,y)*6371000};
 const addr=s=>CITY[id]+' '+s[2];
 const links=s=>`<a target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${encodeURIComponent(s[0]+' '+addr(s))}">카카오맵</a><a target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(s[0]+' '+addr(s))}">네이버 지도</a>`;
-const pop=g=>g.map(s=>`<div class="pp"><b>${esc(s[0])}</b>${esc(D.k[s[1]][0])}<br>${esc(s[2])}<br>${links(s)}</div>`).join('');
+const pop=g=>g.map(s=>`<div class="pp"><b>${esc(s[0])}</b>${esc(D.k[s[1]][0])}<br>${esc(s[2])}<br>${CP?`<button type="button" class="get" data-s="${D.d.indexOf(s)}">이 가게 쿠폰 받기</button><br>`:''}${links(s)}</div>`).join('');
 function find(){
  const[la,lo]=at,dy=R/111000*1e5+5,dx=dy/Math.cos(la*Math.PI/180),A=la*1e5,B=lo*1e5,all=[];
- for(const s of D.d){if(s===me||Math.abs(s[3]-A)>dy||Math.abs(s[4]-B)>dx)continue;const m=dist(la,lo,s[3]/1e5,s[4]/1e5);if(m<=R)all.push([m,s])}
+ for(const s of D.d){if(CP&&!canC(D.k[s[1]])||s===me||Math.abs(s[3]-A)>dy||Math.abs(s[4]-B)>dx)continue;const m=dist(la,lo,s[3]/1e5,s[4]/1e5);if(m<=R)all.push([m,s])}
  all.sort((a,b)=>a[0]-b[0]);
  res=cat===''?all:all.filter(([,s])=>cat[0]==='b'?D.k[s[1]][1]===+cat.slice(1):s[1]===+cat.slice(1));draw(all)}
 function draw(all){
@@ -32,12 +36,12 @@ function draw(all){
  const mx=Math.max(1,...b.map(x=>x[1][0]));
  $('#bars').innerHTML=b.map(([k,[n,h]])=>`<div class="bar"><span>${esc(k)}</span><i style="width:${n/mx*100}%;background:${h}"></i><span>${n.toLocaleString()}</span></div>`).join('')||'<p>이 거리 안에는 없습니다. 거리를 넓히거나 업종을 바꿔 보세요.</p>';
  shown=0;$('#ls').innerHTML='';more()}
-function more(){const p=res.slice(shown,shown+30);$('#ls').insertAdjacentHTML('beforeend',p.map(([m,s],i)=>`<li><button data-i="${shown+i}"><b>${esc(s[0])}</b><span>${Math.round(m)}m</span><span>${esc(D.k[s[1]][0])}, ${esc(s[2])}</span></button></li>`).join(''));shown+=p.length;$('#more').hidden=shown>=res.length;$('#more').textContent=`더 보기 (${(res.length-shown).toLocaleString()}곳 남음)`}
+function more(){const p=res.slice(shown,shown+(CP?10:30));$('#ls').insertAdjacentHTML('beforeend',p.map(([m,s],i)=>`<li><button data-i="${shown+i}"><b>${esc(s[0])}</b><span>${Math.round(m)}m</span><span>${esc(D.k[s[1]][0])}, ${esc(s[2])}</span></button></li>`).join(''));shown+=p.length;$('#more').hidden=shown>=res.length;$('#more').textContent=`더 보기 (${(res.length-shown).toLocaleString()}곳 남음)`}
 let where='';
 function move(p,name,shop,keep){at=p;where=name;me=shop||null;find();if(!keep)fit()}
 const fit=()=>map.fitBounds(L.latLng(at).toBounds(R*2.1),{animate:false});
-function cats(){const n={},b={};for(const s of D.d){n[s[1]]=(n[s[1]]||0)+1;const g=D.k[s[1]][1];b[g]=(b[g]||0)+1}
- $('#cat').innerHTML='<option value="">전체 업종</option>'+BIG.map((t,g)=>b[g]?`<optgroup label="${t}"><option value="b${g}" data-n="${t}">${t} 전체</option>${D.k.map((k,i)=>[k,i]).filter(([k])=>k[1]===g).sort((x,y)=>n[y[1]]-n[x[1]]).map(([k,i])=>`<option value="k${i}" data-n="${esc(k[0])}">${esc(k[0])}</option>`).join('')}</optgroup>`:'').join('');cat=''}
+function cats(){const n={},b={};for(const s of D.d){if(CP&&!canC(D.k[s[1]]))continue;n[s[1]]=(n[s[1]]||0)+1;const g=D.k[s[1]][1];b[g]=(b[g]||0)+1}
+ $('#cat').innerHTML='<option value="">전체 업종</option>'+BIG.map((t,g)=>b[g]?`<optgroup label="${t}"><option value="b${g}" data-n="${t}">${t} 전체</option>${D.k.map((k,i)=>[k,i]).filter(([k,i])=>k[1]===g&&n[i]).sort((x,y)=>n[y[1]]-n[x[1]]).map(([k,i])=>`<option value="k${i}" data-n="${esc(k[0])}">${esc(k[0])}</option>`).join('')}</optgroup>`:'').join('');cat=''}
 async function city(c,then){const run=city.t=(city.t||0)+1;$('#city').value=c;$('#where').textContent='가게 자료를 불러오고 있습니다…';let d;try{d=await load(c)}catch(e){if(run===city.t)$('#where').textContent='가게 자료를 불러오지 못했습니다. 화면을 새로 고쳐 주세요.';return}
  if(run!==city.t)return;id=c;D=d;cats();$('#q').value='';$('#hits').hidden=true;
  $('#dong').innerHTML='<option value="">동네 고르기</option>'+D.g.map((g,i)=>`<option value="${i}">${esc(g[0])}</option>`).join('');
@@ -55,7 +59,19 @@ const pick=s=>{$('#dong').value='';move([s[3]/1e5,s[4]/1e5],s[0],s)};
 $('#hits').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=hit[b.dataset.i];$('#q').value=s[0];$('#hits').hidden=true;pick(s)};
 map.on('click',e=>{if(D){$('#dong').value='';$('#q').value='';move([e.latlng.lat,e.latlng.lng],'지도에서 고른 자리',null,true)}});
 $('#more').onclick=more;
-$('#ls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=res[b.dataset.i][1],p=[s[3]/1e5,s[4]/1e5];map.setView(p,Math.max(map.getZoom(),17),{animate:false});L.popup({maxWidth:290,offset:[0,-4]}).setLatLng(p).setContent(pop([s])).openOn(map);$('.mapbox').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+$('#ls').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=res[b.dataset.i][1];if(CP)return ask(s);const p=[s[3]/1e5,s[4]/1e5];map.setView(p,Math.max(map.getZoom(),17),{animate:false});L.popup({maxWidth:290,offset:[0,-4]}).setLatLng(p).setContent(pop([s])).openOn(map);$('.mapbox').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+/* 쿠폰 받기 창 */
+const dlg=$('#cp'),day=()=>{const d=new Date();return `오늘(${d.getMonth()+1}월 ${d.getDate()}일)까지`};
+const open=h=>{dlg.innerHTML=`<button type="button" class="x" aria-label="닫기">×</button>${h}`;dlg.querySelector('.x').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
+const fake='<p class="fake">시연용입니다. 이 가게가 낸 쿠폰이 아니며 실제 가게에서는 쓸 수 없습니다.</p>';
+function ask(s){if(tk)return ticket(true);open(`<h2>${esc(s[0])}</h2><p>${esc(D.k[s[1]][0])}<br>${esc(addr(s))}</p><p>이 가게의 쿠폰을 받을까요? 후기 하나에 쿠폰은 한 장이라, 받은 뒤에는 다른 가게로 바꿀 수 없습니다.</p>${fake}<div class="acts"><button type="button" class="go">쿠폰 받기</button><button type="button" class="no">다른 가게 고르기</button></div>`);
+ dlg.querySelector('.no').onclick=()=>dlg.close();dlg.querySelector('.go').onclick=()=>{let o=null;try{o=JSON.parse(localStorage.getItem('sonnimgil-mcoupon'))}catch(e){}if(o&&o.tok===TOK)tk=o;if(tk)return ticket(true);tk={tok:TOK,name:s[0],kind:D.k[s[1]][0],addr:addr(s),no:String(Math.floor(1000+Math.random()*9000)),day:day()};try{localStorage.setItem('sonnimgil-mcoupon',JSON.stringify(tk))}catch(e){}bar();ticket()}}
+function ticket(had){const q=encodeURIComponent(tk.name+' '+tk.addr);open(`<h2>${had?'이미 받은 쿠폰이 있습니다':'쿠폰을 받았습니다'}</h2><div class="tk"><span>시연용 쿠폰</span><strong>${esc(tk.name)}</strong><p>${esc(tk.kind)}<br>${esc(tk.addr)}</p><p class="no4">${esc(tk.no)}</p><p>${esc(tk.day)}</p><p>할인 내용은 가게 사장님이 정합니다</p></div>${fake}<div class="acts"><a class="go" target="_blank" rel="noopener" href="https://map.kakao.com/link/search/${q}">카카오맵에서 길 찾기</a><a class="no" href="./">손님길 처음으로</a></div>`)}
+function bar(){const b=$('#got');b.hidden=!tk;if(tk){const k=$('.back');k.textContent='손님길 처음으로';k.href='./';k.onclick=null;b.innerHTML=`<b>${esc(tk.name)}</b> 쿠폰을 받았습니다. <button type="button">쿠폰 보기</button>`;b.querySelector('button').onclick=()=>ticket(true)}}
+if(CP){document.body.classList.add('cp');$('h1').textContent='쿠폰 받을 가게 고르기';$('.top p').textContent='둘러볼 거리와 업종을 고른 뒤, 가까운 가게에서 원하는 곳을 누르세요. 쿠폰은 한 장만 받을 수 있습니다.';document.title='쿠폰 받을 가게 고르기 | 손님길';
+ $('.res').append($('.list'));$('#q').parentNode.firstChild.textContent='기준이 될 가게나 장소 찾기';
+ const b=$('.back');b.textContent='추천 쿠폰으로 돌아가기';b.href='./#/guest';b.onclick=e=>{if(history.length>1){e.preventDefault();history.back()}};
+ $('#map').addEventListener('click',e=>{const g=e.target.closest('.get');if(g)ask(D.d[g.dataset.s])});bar()}
 /* 손님길에서 등록한 우리 가게가 있으면 그 자리에서 시작 */
 let mine=null;try{mine=JSON.parse(localStorage.getItem('sonnimgil-demo')).mine}catch(e){}
 const mc=mine&&mine.region&&Object.keys(CITY).find(k=>mine.region.startsWith(CITY[k]));
