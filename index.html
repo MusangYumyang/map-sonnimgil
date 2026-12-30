@@ -342,6 +342,20 @@ dialog::backdrop{background:#0b1326c9}
 .fmt button{padding:4px 6px;font-size:16px}.panel .line{gap:14px 18px}.outs{grid-template-columns:1fr 1fr}.outs figure:first-child{grid-column:1/-1;max-width:240px;margin:0 auto}}
 /* 사장님이 보는 손님 후기 */
 .rvsum{font-size:20px;margin:0 0 20px}.rvs{max-width:820px;margin-bottom:28px}.rvs article{border-top:2px solid var(--night);padding:20px 0 16px}#app .rvs article h2{margin:0 0 10px;padding:0;font-size:26px}.rvs dl{margin:0}.rvs dt{font-weight:700;margin-top:10px}.rvs dd{margin:2px 0 0;overflow-wrap:anywhere}.rvs .imp{border-left:5px solid var(--red);padding-left:14px}
+
+/* 손님 후기 표와 그래프 */
+.rvsw{margin-bottom:24px;max-width:420px}
+.rvt{width:100%;max-width:1040px;border-collapse:collapse;table-layout:fixed;margin-bottom:28px}
+.rvt th,.rvt td{text-align:left;vertical-align:top;padding:14px 18px 14px 0;overflow-wrap:anywhere}.rvt th:first-child{width:24%}
+.rvt thead th{border-bottom:3px solid var(--night);font-weight:700}.rvt tbody tr{border-bottom:1px solid var(--shade)}.rvt tbody th{font-weight:900;font-size:20px}
+.rvt .link{display:block;margin-top:6px}.rvt small{display:block;margin-top:6px;font-size:15px}.rvt .no{font-weight:400;font-size:16px;color:#5b6172}
+.rvg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 48px;margin-bottom:18px}#app .rvg h2{margin:0 0 12px;padding:0;font-size:26px}
+.rvg summary,.rvg .bar1{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:9px 0;min-height:52px;list-style:none}.rvg summary{cursor:pointer}.rvg summary::-webkit-details-marker{display:none}
+.rvg summary span,.rvg .bar1 span{overflow-wrap:anywhere}.rvg summary span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.rvg i{grid-column:1/-1;grid-row:2;height:16px;display:block}.rvg u{display:block;height:100%;min-width:4px;border-radius:0 4px 4px 0;background:var(--night)}.g2 u{background:var(--sea)}.g3 u{background:var(--red)}
+.rvg b{font-variant-numeric:tabular-nums}.rvg ul{margin:2px 0 12px;padding-left:20px}.rvg li{margin:4px 0;overflow-wrap:anywhere}
+@media(max-width:1023px){.rvg{grid-template-columns:minmax(0,1fr);max-width:620px}}
+@media(max-width:767px){.rvt th,.rvt td{padding:12px 10px 12px 0;font-size:16px;line-height:1.5}.rvt tbody th{font-size:17px}.rvsw{display:flex}.rvsw button{flex:1}}
 </style></head><body>
 <a class="skip" href="#main">본문으로 바로 가기</a>
 <header><div class="wrap">
@@ -965,6 +979,12 @@ const own=()=>S.shops[S.own];
 const go=h=>{if(location.hash===h)route();else location.hash=h};
 const shopPick=(cur,demo)=>`<div class="shops">${Object.entries(S.shops).filter(([k])=>!demo||k!=="mine").map(([k,s])=>`<button data-shop="${k}" aria-pressed="${k===cur}"><img src="${pic(k)}" alt=""><b>${esc(s.name)}</b>${esc(s.kind)}</button>`).join('')}</div>`;
 const BANNED=/병이 낫|치료|완치|발모|탈모|머리카락이? ?(가|이)? ?나|머리가 나/;
+/* ---------- 손님 후기 모아 보기: 정해 둔 낱말로 비슷한 후기를 묶는다 ---------- */
+let rvView='table';
+const rvWhy=v=>v.why??(v.mood!=='bad'?v.text:''),rvFix=v=>v.fix??(v.mood==='bad'?v.text:'');
+const TOPIC=[['맛',/맛|달콤|달아|달고|매콤|매워|매웠|맵|싱거|싱겁|짜요|짜서|짰|고소|국물|신선|담백|느끼/],['양',/양이|양도|양은|양을|푸짐|넉넉|곱빼기/],['가격',/가격|비싸|비싼|비쌌|저렴|싸요|싸고|싸서|가성비|값/],['친절과 응대',/친절|응대|직원|말투|상냥|인사|설명/],['청결과 청소',/깨끗|깔끔|청결|위생|지저분|더러|먼지|냄새|청소|화장실/],['시간과 기다림',/시간|기다|기다렸|늦|빨리|빨라|빠르|빨랐|오래|예약|대기/],['분위기와 자리',/분위기|자리|좌석|의자|테이블|음악|조용|시끄|인테리어|넓|좁|추웠|추워|더웠|더워/],['위치와 주차',/주차|위치|찾기|골목|멀어|멀었|가까|계단|간판/],['솜씨와 품질',/꼼꼼|솜씨|실력|품질|튼튼|예쁘|예뻐|예뻤|기가 ?막|완벽|마음에|만족|정성/],['이용 안내',/셀프|안내|메뉴판|결제|카드|포장|반찬/]];
+const topics=a=>{const o={};a.forEach(t=>{t=(t||'').trim();if(!t)return;const h=TOPIC.filter(x=>x[1].test(t)).map(x=>x[0]);(h.length?h:['그 밖의 의견']).forEach(k=>(o[k]=o[k]||[]).push(t))});return Object.entries(o).map(([t,q])=>({t,q,n:q.length})).sort((x,y)=>(x.t==='그 밖의 의견')-(y.t==='그 밖의 의견')||y.n-x.n).slice(0,5)};
+const menuTop=r=>{const o={};r.forEach(v=>{const m=(v.menu||'').trim(),k=m.replace(/\s/g,'').toLowerCase();if(k)(o[k]=o[k]||{t:m,n:0}).n++});return Object.values(o).sort((x,y)=>y.n-x.n)};
 const pages={
  ...diag,...maker,
  'owner/coupon'(){const s=own();view.innerHTML=stepsBar(OW,2,OB)+head('손님에게 줄 쿠폰을 정해 주세요','옆 가게에서 온 손님의 전단지에 이 쿠폰이 실립니다.')+`<div class="duo"><form novalidate>${[['menu','대표 메뉴나 상품','text',14],['deal','할인 내용','text',16],['qty','한 달 수량(장)','number',4],['end','끝나는 날','date',10]].map(([k,l,t,m])=>`<label class="f">${l}<input data-k="${k}" type="${t}" ${t==='number'?'min="1" max="9999" inputmode="numeric"':t==='date'?`min="${today()}"`:`maxlength="${m}"`} value="${esc(s[k])}"><span class="err" hidden></span></label>`).join('')}<p id="cost" class="said"></p><button class="btn fill">쿠폰 등록하기</button></form><div class="big" id="pv" style="display:flex;justify-content:center"></div></div>`;
@@ -977,10 +997,12 @@ const pages={
   const u=$('#u'),p=()=>{try{const x=new URL(u.value.trim());return x.protocol==='https:'&&x.hostname.includes('.')&&!x.username?x:null}catch(e){return null}},d=()=>{const x=p();$('#host').textContent=x?`연결될 사이트: ${x.hostname}`:'주소를 넣으면 연결될 사이트 이름을 보여 드립니다.'};d();u.oninput=()=>{u.nextElementSibling.hidden=true;d()};
   $('form').onsubmit=e=>{e.preventDefault();const x=p();if(!x){const r=u.nextElementSibling;r.textContent='https://로 시작하는 판매처 주소를 넣어 주세요';r.hidden=false;return u.focus()}s.link=x.href;save();pop('판매 링크를 달았습니다',`<p>${esc(x.hostname)}로 가는 "집에서 다시 사기" 버튼이 손님 화면에 나옵니다.</p><div class="row"><button class="btn fill" data-c>손님 화면 보기</button><button class="btn" data-d>손님 의견 보기</button></div>`);$('#pop [data-c]').onclick=()=>{$('#pop').close();S.visit=S.own;save();go('#/guest/'+S.own)};$('#pop [data-d]').onclick=()=>{$('#pop').close();go('#/owner/voice')}};
   const x=$('[data-x]');if(x)x.onclick=()=>{s.link='';save();route()}},
- 'owner/voice'(){const s=own(),r=S.reviews.filter(v=>v.shop===S.own).reverse(),why=v=>v.why??(v.mood!=='bad'?v.text:''),fix=v=>v.fix??(v.mood==='bad'?v.text:''),cnt={};r.forEach(v=>{if(v.menu)cnt[v.menu]=(cnt[v.menu]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3),fx=r.filter(fix).length;
-  view.innerHTML=stepsBar(OW,4,OB)+head(`${esc(s.name)} 손님 후기`,'손님이 쓴 내용은 이 사장님 화면에만 나옵니다.')+(r.length?`<p class="rvsum">후기 <b>${r.length}개</b>${top.length?`, 추천 메뉴 <b>${top.map(([m,n])=>`${esc(m)} ${n}명`).join(', ')}</b>`:''}, 개선할 점 <b>${fx}개</b></p><div class="rvs">${r.map(v=>`<article><h2>${v.menu?esc(v.menu):'추천 메뉴를 적지 않았습니다'}</h2><dl>${why(v)?`<dt>추천하는 이유</dt><dd>${esc(why(v))}</dd>`:''}${fix(v)?`<dt>개선했으면 좋은 점</dt><dd class="imp">${esc(fix(v))}</dd>`:''}</dl>${why(v)?v.agree?`<button class="link" data-use="${S.reviews.indexOf(v)}">추천 이유를 홍보 문구로 쓰기</button>`:'<p class="note">손님이 홍보에 쓰는 것에 동의하지 않았습니다</p>':''}</article>`).join('')}</div>`:`<p class="lead">아직 후기가 없습니다. 손님이 되어 이 가게의 후기를 써 보시면 여기에 나타납니다.</p>`)+`<div class="row"><button class="btn fill" data-v>이 가게 손님으로 입장하기</button><a class="btn" href="#/">지도로 돌아가기</a></div>`;
-
-  $('[data-v]').onclick=()=>{S.visit=S.own;save();go('#/guest/'+S.own)};
+ 'owner/voice'(){const s=own(),r=S.reviews.filter(v=>v.shop===S.own).reverse(),fx=r.filter(rvFix).length,top=menuTop(r);
+  const table=()=>`<table class="rvt"><thead><tr><th scope="col">추천 메뉴</th><th scope="col">추천 이유</th><th scope="col">개선할 점</th></tr></thead><tbody>${r.map(v=>`<tr><th scope="row">${v.menu?esc(v.menu):'<span class="no">안 적음</span>'}</th><td>${rvWhy(v)?esc(rvWhy(v))+(v.agree?`<button class="link" data-use="${S.reviews.indexOf(v)}">홍보 문구로 쓰기</button>`:'<small>홍보에는 쓸 수 없습니다</small>'):'<span class="no">안 적음</span>'}</td><td>${rvFix(v)?esc(rvFix(v)):'<span class="no">안 적음</span>'}</td></tr>`).join('')}</tbody></table>`;
+  const bars=(t,a,c,none)=>{const m=Math.max(1,...a.map(x=>x.n));return`<section class="${c}"><h2>${t}</h2>${a.length?a.map(x=>{const row=`<span>${esc(x.t)}</span><i><u style="width:${x.n/m*100}%"></u></i><b>${x.n}명</b>`;return x.q?`<details><summary>${row}</summary><ul>${x.q.map(v=>`<li>${esc(v)}</li>`).join('')}</ul></details>`:`<div class="bar1">${row}</div>`}).join(''):`<p>${none}</p>`}</section>`};
+  const graph=()=>`<div class="rvg">${bars('추천 메뉴',top.slice(0,3),'g1','아직 추천 메뉴를 적은 손님이 없습니다.')}${bars('좋았던 이유',topics(r.map(rvWhy)),'g2','아직 추천하는 이유를 적은 손님이 없습니다.')}${bars('개선할 점',topics(r.map(rvFix)),'g3','아직 개선할 점을 적은 손님이 없습니다.')}</div><p class="note">비슷한 낱말이 든 후기끼리 모았습니다. 막대를 누르면 손님이 쓴 말을 볼 수 있습니다. 한 후기가 여러 묶음에 들어갈 수 있습니다.</p>`;
+  view.innerHTML=stepsBar(OW,4,OB)+head(`${esc(s.name)} 손님 후기`,'손님이 쓴 내용은 이 사장님 화면에만 나옵니다.')+(r.length?`<p class="rvsum">후기 <b>${r.length}개</b>, 개선할 점 <b>${fx}개</b></p><div class="seg rvsw" role="group" aria-label="후기 보는 방법"><button data-vw="table" aria-pressed="${rvView!=='graph'}">표로 보기</button><button data-vw="graph" aria-pressed="${rvView==='graph'}">그래프로 보기</button></div>${rvView==='graph'?graph():table()}`:`<p class="lead">아직 후기가 없습니다. 손님이 후기를 쓰면 여기에 표와 그래프로 나타납니다.</p>`)+`<div class="row"><a class="btn" href="#/">지도로 돌아가기</a></div>`;
+  $$('[data-vw]').forEach(b=>b.onclick=()=>{rvView=b.dataset.vw;pages['owner/voice']();$$('[data-go]',view).forEach(x=>x.onclick=()=>go(x.dataset.go));$(`[data-vw=${rvView}]`).focus({preventScroll:true})});
   $$('[data-use]').forEach(x=>x.onclick=()=>{s.line='쿠폰 받고 쓴 후기: '+(S.reviews[x.dataset.use].why||S.reviews[x.dataset.use].text).slice(0,28);s.style=1;save();go('#/owner/edit')})},
  guest(k){if(k&&S.shops[k]||['ticket','bye','done'].includes(gs.step)){k=S.shops[k]?k:S.visit;if(k!==S.visit||['ticket','bye','done'].includes(gs.step)){S.visit=k;save();gs={step:'code',text:'',ok:false,flyers:[],got:null}}}return guest()},
  support(){let need=sessionNeed;const list=()=>SUPPORT.filter(x=>!need||x.needs.includes(need));
