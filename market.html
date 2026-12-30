@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상권지도 | 손님길</title><meta name="description" content="우리 가게 둘레에 어떤 가게가 몇 곳 있는지 실제 지도에서 보는 전북 상권지도"><meta name="theme-color" content="#14213D">
+<link rel="icon" href="market/logo.png"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="market/leaflet.css"><link rel="stylesheet" href="market/market.css"></head><body>
+<header><a class="brand" href="./"><img src="market/logo.png" alt="">손님길</a><a class="back" href="./#/owner">사장님 화면으로</a></header>
+<main>
+<div class="top"><h1>상권지도</h1><p>가게 이름을 찾거나 지도를 눌러 보세요. 그 자리 둘레에 있는 가게를 모두 보여 드립니다.</p></div>
+<div class="grid">
+ <form class="ctl" onsubmit="return false">
+  <div class="two"><label>지역<select id="city"></select></label><label>동네<select id="dong"></select></label></div>
+  <label>우리 가게 찾기<input id="q" autocomplete="off" placeholder="상호명 두 글자 이상" maxlength="30"></label><ul id="hits" hidden></ul>
+  <fieldset><legend>둘러볼 거리</legend><div class="chips" id="rad"></div></fieldset>
+  <label>업종<select id="cat"></select></label>
+ </form>
+ <div class="mapbox"><div id="map" role="region" aria-label="상권지도"></div><p id="tileerr" hidden>지도 그림을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요. 가게 점과 숫자는 그대로 볼 수 있습니다.</p></div>
+ <section class="res" aria-live="polite"><p id="where"></p><p class="num"><b id="n">0</b>곳</p><p id="same" hidden></p><div id="bars"></div></section>
+</div>
+<section class="list"><h2>가까운 가게</h2><ul id="ls"></ul><button id="more" hidden>더 보기</button></section>
+<p class="src">가게 자료: 소상공인시장진흥공단 상가(상권)정보, 2026년 9월 30일 기준. 그 뒤에 열거나 닫은 가게는 다를 수 있습니다. 고른 시군 안의 가게만 세고, 거리는 걷는 길이 아니라 직선거리입니다. 매출이나 유동인구를 뜻하지 않습니다.</p>
+</main>
+<script>const SG={}</script><script src="market/leaflet.js"></script><script src="market/market.js"></script></body></html>

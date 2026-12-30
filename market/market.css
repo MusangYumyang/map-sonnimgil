@@ -1,0 +1,39 @@
+:root{--night:#14213D;--paper:#F4ECD8;--lamp:#F2B84B;--sea:#1F6660;--ink:#2E1C10;--red:#7A2E1D;--line:#b39a68}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:400 18px/1.6 Pretendard,"Malgun Gothic",sans-serif;background:var(--paper);color:var(--night);word-break:keep-all;overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{background:var(--night);color:var(--paper);display:flex;justify-content:space-between;align-items:center;padding:8px max(20px,calc(50vw - 640px));min-height:65px}
+header a{color:inherit;display:flex;align-items:center;gap:10px;min-height:48px;font-weight:700}
+.brand{text-decoration:none;font-weight:900;font-size:25px;letter-spacing:-.04em}.brand img{width:44px;height:44px}
+main{max-width:1320px;margin:0 auto;padding:28px 20px 60px}
+h1{font-weight:900;font-size:clamp(38px,5vw,64px);line-height:1.1;letter-spacing:-.05em}
+.top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;margin-bottom:22px}.top p{max-width:32em}
+.grid{display:grid;grid-template-columns:330px 1fr;grid-template-areas:"ctl map" "res map";grid-template-rows:auto 1fr;gap:22px 28px}
+.ctl{grid-area:ctl;display:grid;gap:14px;position:relative}.mapbox{grid-area:map;position:relative}.res{grid-area:res}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label,legend{font-weight:700;font-size:16px;padding:0}fieldset{border:0;padding:0}
+select,input{display:block;width:100%;min-height:50px;margin-top:4px;padding:8px 12px;background:#fffaf0;border:2px solid var(--night);border-radius:4px;font-weight:400;font-size:18px}
+.chips{display:flex;gap:8px;margin-top:4px}.chips button{flex:1;min-height:48px;background:none;border:2px solid var(--night);border-radius:4px;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--night);color:var(--paper)}
+#hits{list-style:none;padding:0;margin-top:-10px;max-height:290px;overflow:auto;background:#fffaf0;border:2px solid var(--night);border-radius:4px}
+#hits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #d9cba6;background:none;padding:9px 12px;line-height:1.4}#hits button:hover{background:var(--lamp)}
+#hits span,#hits p{display:block;font-size:15px}#hits p{padding:12px}
+#map{height:min(78vh,760px);min-height:480px;border:3px solid var(--night);background:#e6dbbd;font:inherit;z-index:0}
+.leaflet-tile-pane{filter:sepia(.35) saturate(.75)}
+#tileerr{position:absolute;left:12px;right:12px;top:12px;z-index:5;background:var(--night);color:var(--paper);padding:10px 14px;font-size:16px;margin-left:50px}
+.leaflet-popup-content{font:400 16px/1.5 Pretendard,"Malgun Gothic",sans-serif;margin:14px 16px;max-height:260px;overflow:auto}
+.leaflet-popup-content-wrapper{border-radius:4px;color:var(--night)}
+.pp{padding:6px 0;border-top:1px solid #d9cba6}.pp:first-child{border:0}.pp b{display:block;font-size:18px}.leaflet-container .pp a{color:var(--red);font-weight:700;margin-right:14px;display:inline-block;padding:4px 0}
+.leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px!important}
+.num{font-weight:700;font-size:22px;line-height:1}.num b{font-weight:900;font-size:76px;letter-spacing:-.05em;color:var(--red);margin-right:4px}
+#where{font-weight:700;margin-bottom:6px}#same{margin-top:20px;padding-left:12px;border-left:4px solid var(--lamp)}
+#bars{margin-top:22px;display:grid;gap:7px;font-size:16px}
+.bar{display:grid;grid-template-columns:8.2em 1fr 3em;gap:8px;align-items:center;line-height:1.25}.bar i{height:14px;display:block;min-width:2px}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.list{margin-top:40px}h2{font-weight:900;font-size:32px;letter-spacing:-.04em;margin-bottom:8px}
+#ls{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 32px}
+#ls button{width:100%;display:grid;grid-template-columns:1fr auto;gap:0 12px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 0;line-height:1.4}
+#ls button:hover b{color:var(--red)}#ls span{font-size:16px}#ls span:last-child{grid-column:1/-1}
+#more{margin-top:18px;min-height:50px;padding:0 26px;background:none;border:2px solid var(--night);border-radius:4px;font-weight:700}
+.src{margin-top:36px;font-size:16px;max-width:52em}
+@media(max-width:860px){main{padding-top:20px}.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"ctl" "map" "res";grid-template-rows:none}#map{height:62vh;min-height:360px}}
